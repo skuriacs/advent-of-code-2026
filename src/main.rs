@@ -11,8 +11,10 @@ fn create_id_map(lines: &Vec<String>) -> HashMap<u32, u32> {
     let mut id_map: HashMap<u32, u32> = HashMap::new();
     for line in lines {
         if let Ok(u32_line) = line.trim().parse::<u32>() {
-            let id_counter = id_map.entry(u32_line).or_insert(0);
-            *id_counter += 1;
+            let id_counter = id_map
+                .entry(u32_line)
+                .and_modify(|counter| *counter += 1)
+                .or_insert(1);
         }
     }
     id_map
