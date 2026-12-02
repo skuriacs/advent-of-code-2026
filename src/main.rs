@@ -1,42 +1,73 @@
-use std::collections::HashMap;
+use std::cmp;
 use std::fs;
-
 fn get_input(path: &str) -> Vec<String> {
     let text_input = fs::read_to_string(path).unwrap();
     let lines: Vec<String> = text_input.split("\n").map(String::from).collect();
     lines
 }
 
-fn create_id_map(lines: &Vec<String>) -> HashMap<u32, u32> {
-    let mut id_map: HashMap<u32, u32> = HashMap::new();
-    for line in lines {
-        if let Ok(u32_line) = line.trim().parse::<u32>() {
-            let id_counter = id_map
-                .entry(u32_line)
-                .and_modify(|counter| *counter += 1)
-                .or_insert(1);
+fn get_distance(input: &str) -> usize {
+    let roygbv = ['r', 'o', 'y', 'g', 'b', 'v'];
+    let mut distance = 0;
+    let mut cur_pos = 'r';
+    for ch in input.chars().into_iter() {
+        let cur_index = roygbv.iter().position(|x| *x == cur_pos).unwrap();
+        let target_index = roygbv.iter().position(|x| *x == ch).unwrap();
+        if cur_index < target_index {
+            distance += target_index - cur_index;
+        } else {
+            distance += 6 - (cur_index - target_index);
         }
+        cur_pos = ch;
     }
-    id_map
+    return distance;
+}
+
+fn find_optimized_program(og_program: &str) -> usize {
+    // THERE IS NO B IN MY INPUT
+    let count = |target| og_program.chars().filter(|&c| c == target).count();
+
+    //The minus one occurs when we do a jump fron two non-identical letters (I.E r -> v). That first 'v' will count as 5 distance, which matters in the * 6 below
+    let r_count = count('r');
+    let o_count = count('o') - 1;
+    let y_count = count('y') - 1;
+    let g_count = count('g') - 1;
+    let v_count = count('v') - 1;
+
+    // To jump from the farthest non-exact match, it would be 5 units.  So r->v would be 5 units, then all the vvvvvv's would be all 6 unit gaps,
+    // then v ->b would be 5 units, but we have no b, so then it would be v->g which is just 4 units. so 19 of these unique gaps lengths exist if you keep
+    // going down the pattern
+
+    let distance = 19 + (r_count + o_count + y_count + g_count + v_count) * 6;
+    distance
 }
 fn main() {
-    let lines = get_input("input.txt");
-    let id_map = create_id_map(&lines);
+    let program = get_input("input.txt");
 
-    // Part 1
-    let mut sorted_id_counters: Vec<(&u32, &u32)> = id_map.iter().collect();
-    sorted_id_counters.sort_by(|a, b| b.1.cmp(a.1));
+    let cleaned_input = program.get(0).unwrap();
 
-    let top_3 = &sorted_id_counters[..3];
+    let distance = get_distance(cleaned_input);
 
-    let max_score = top_3[0].0 * top_3[1].0 * top_3[2].0;
-    println!("Most Common ID Score = {}", max_score);
+    println!("Total distance traveled is {}", distance);
 
-    // Part 2
-    sorted_id_counters.sort_by(|a, b| a.1.cmp(b.1));
+    let optimized_dist = find_optimized_program(cleaned_input);
+    println!("Total optimized distance is {}", optimized_dist);
+}
 
-    let min_3 = &sorted_id_counters[..3];
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-    let min_score = min_3[0].0 * min_3[1].0 * min_3[2].0;
-    println!("Least Common ID Score = {}", min_score);
+    #[test]
+    fn test_distance() {
+        assert_eq!(get_distance("obbvb"), 16);
+        assert_eq!(get_distance("roygbv"), 11);
+        assert_eq!(get_distance("vbgyor"), 30);
+        assert_eq!(get_distance("vvvvvv"), 35);
+    }
+
+    #[test]
+    fn test_optimized_program() {
+        assert_eq!(find_optimized_program("rrrvvvgyyooo"), 67);
+    }
 }
